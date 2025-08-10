@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hangman Game</title>
+    <style>
+        * {
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(90deg, rgba(169, 166, 239, 1) 0%, rgba(152, 152, 199, 1) 35%, rgba(134, 230, 249, 1) 100%);
+            margin: 0;
+        }
+        .container {
+            width: 850px;
+            border: 2px double black;
+            display: flex;
+            gap: 70px;
+            padding: 60px 40px;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .hangman-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .hangman-box img {
+            max-width: 270px;
+            transition: transform 0.3s ease;
+        }
+        .hangman-box img:hover {
+            transform: scale(1.05);
+        }
+        .hangman-box h1 {
+            font-size: 1.75rem;
+            margin-top: 20px;
+            text-align: center;
+            text-transform: uppercase;
+            font-family: 'Cambria', serif;
+            color: #444;
+        }
+        .word-display {
+            display: flex;
+            list-style: none;
+            gap: 20px;
+        }
+        .word-display .letter {
+            width: 28px;
+            border-bottom: 3px solid black;
+            font-size: 2rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .word-display .letter.guessed {
+            border-color: transparent;
+            margin: -40px 0 35px;
+        }
+        .game-box h4 {
+            font-weight: 600;
+        }
+        .game-box .guess-text b {
+            color: red;
+            font-size: 20px;
+        }
+        .game-box .keyboard {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .keyboard button {
+            height: 50px;
+            width: 40px;
+            color: white;
+            background-color: slategray;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            outline: none;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.3s ease;
+        }
+        .keyboard button.clicked {
+            background-color: #d3d3d3; /* Lighter grey when clicked */
+            cursor: not-allowed; /* Change cursor to indicate it was clicked */
+            text-decoration: line-through; /* Strikethrough to indicate it's been selected */
+        }
+        .keyboard button:hover:not(.clicked) {
+            background: rgb(164, 194, 224);
+        }
+        .game-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 999;
+            transition: opacity 0.4s ease;
+        }
+        .game-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .game-modal .content {
+            background-color: white;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .game-modal img {
+            max-width: 130px;
+            margin-bottom: 20px;
+        }
+        .game-modal h4 {
+            font-size: 1.53rem;
+            margin-bottom: 10px;
+        }
+        .game-modal p {
+            font-size: 1.15rem;
+            margin: 15px;
+        }
+        .game-modal p b {
+            color: darkblue;
+            font-weight: 600;
+        }
+        .game-modal button {
+            padding: 12px 23px;
+            background: #0091ff;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: background 0.3s ease;
+        }
+        .game-modal button:hover {
+            background: #0077cc;
+        }
+        @media(max-width: 782px) {
+            .container {
+                flex-direction: column;
+                padding: 30px 15px;
+                align-items: center;
+            }
+            .hangman-box img {
+                max-width: 200px;
+            }
+            .keyboard button {
+                width: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-modal">
+        <div class="content">
+            <img src="images/lost.gif">
+            <h4>Game Over</h4>
+            <p>The Correct Word was: <b>Rainbow</b></p>
+            <button class="play-again">Play Again</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="hangman-box">
+            <img src="images/hangman-0.svg">
+            <h1>Hangman Game</h1>
+        </div>
+        <div class="game-box">
+            <ul class="word-display">
+                <li class="letter"></li>
+                <li class="letter"></li>
+                <li class="letter"></li>
+                <li class="letter"></li>
+                <li class="letter"></li>
+                <li class="letter"></li>
+                <li class="letter"></li>
+            </ul>
+            <h4 class="hint-text">
+                Hint : <b></b>
+            </h4>
+            <h4 class="guess-text">
+                Incorrect Guesses:
+                <b>0 / 6</b>
+            </h4>
+            <div class="keyboard">
+
+            </div>
+        </div>
+    </div>
+
+    <script src="questions.js"></script>
+    <script>
+        const keyboard = document.querySelector(".keyboard");
+        const wordDisplay = document.querySelector(".word-display");
+        const GuessText = document.querySelector(".guess-text b");
+        const hangmanImg = document.querySelector(".hangman-box img");
+        const gameModal = document.querySelector(".game-modal");
+        const playAgain = document.querySelector(".play-again");
+    
+        let currentword, correctLetters, wrongGuess;
+        const maxGuess = 6;
+        const resetgame = () => {
+            correctLetters = [];
+            wrongGuess = 0;
+            hangmanImg.src = `images/hangman-${wrongGuess}.svg`;
+            GuessText.innerHTML = `${wrongGuess} / ${maxGuess}`;
+            keyboard.querySelectorAll("button").forEach(btn => btn.classList.remove("clicked"));
+            wordDisplay.innerHTML = currentword.split("").map(() => `<li class="letter"></li>`).join("");
+            gameModal.classList.remove("show");
+        }
+    
+        const getRandom = () => {
+            const { word, hint } = questions[Math.floor(Math.random() * questions.length)];
+            currentword = word;
+            document.querySelector(".hint-text b").innerText = hint;
+            resetgame();
+        }
+    
+        const Gameover = (isVictory) => {
+            setTimeout(() => {
+                const modalText = isVictory ? `You found the word:` : `The correct word was:`;
+                gameModal.querySelector("img").src = `images/${isVictory ? 'victory' : 'lost'}.gif`;
+                gameModal.querySelector("h4").innerText = `${isVictory ? 'Congrats!' : 'Game Over!'}`;
+                gameModal.querySelector("p").innerHTML = `${modalText} <b>${currentword}</b>`;
+                gameModal.classList.add("show");
+            }, 300);
+        }
+    
+        const initGame = (button, clickedLetter) => {
+            if (currentword.includes(clickedLetter)) {
+                [...currentword].forEach((letter, index) => {
+                    if (letter === clickedLetter) {
+                        correctLetters.push(letter);
+                        wordDisplay.querySelectorAll("li")[index].innerHTML = letter;
+                        wordDisplay.querySelectorAll("li")[index].classList.add("guessed");
+                    }
+                });
+            } else {
+                wrongGuess++;
+                hangmanImg.src = `images/hangman-${wrongGuess}.svg`;
+            }
+    
+            button.classList.add("clicked"); // Add the "clicked" class to the button
+            GuessText.innerHTML = `${wrongGuess} / ${maxGuess}`;
+    
+            if (wrongGuess === maxGuess) return Gameover(false);
+            if (correctLetters.length === currentword.length) return Gameover(true);
+        }
+    
+        for (let i = 97; i <= 122; i++) {
+            const button = document.createElement("button");
+            button.innerText = String.fromCharCode(i);
+            keyboard.appendChild(button);
+            button.addEventListener("click", e => initGame(e.target, String.fromCharCode(i)));
+        }
+    
+        getRandom();
+        playAgain.addEventListener("click", getRandom);
+    </script>
+</body>
+</html>
